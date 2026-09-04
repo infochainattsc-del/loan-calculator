@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>โปรแกรมคำนวณเงินกู้ v.2569-04-17</title>
+    <title>โปรแกรมคำนวณเงินกู้ v.2569-09-04</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700&display=swap');
         body { font-family: 'Sarabun', sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; padding: 20px; }
@@ -31,8 +31,8 @@
         .sub-item { display: flex; justify-content: space-between; margin-bottom: 5px; padding-left: 20px; font-size: 14px; color: #7f8c8d; }
         .warning { color: #c0392b; font-size: 14px; margin-top: 12px; font-weight: bold; background: #fdedec; padding: 10px; border-radius: 5px; text-align: center; }
         .highlight { color: #2980b9; font-weight: bold; }
-        .total-deduct { background-color: #fef9e7; padding: 10px; border-radius: 8px; margin-top: 10px; margin-bottom: 10px; border: 1px solid #f1c40f; }
-        .other-deduct { background-color: #fbeee6; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #edbb99; font-size: 15px; }
+        .total-deduct { background-color: #fef9e7; padding: 10px; border-radius: 8px; margin-top: 15px; margin-bottom: 10px; border: 1px solid #f1c40f; }
+        .other-deduct { color: #c0392b; }
         .disclaimer { font-size: 12px; color: #95a5a6; text-align: center; margin-top: 15px; font-style: italic; }
     </style>
 </head>
@@ -49,9 +49,10 @@
         <input type="text" id="loanAmount" oninput="formatInput(this)" placeholder="0" value="1,000,000">
     </div>
 
+    <!-- เอา value="0" ออก เพื่อให้เริ่มมาเป็นช่องว่าง พิมพ์ได้ทันที -->
     <div class="form-group">
         <label>หัก รายการหนี้เดิม (บาท)</label>
-        <input type="text" id="oldDebt" oninput="formatInput(this)" placeholder="0" value="0">
+        <input type="text" id="oldDebt" oninput="formatInput(this)" placeholder="0">
     </div>
 
     <div class="form-group">
@@ -66,66 +67,84 @@
 
     <div class="form-group">
         <label>จำนวนงวดที่ผ่อน (เดือน)</label>
-        <input type="number" id="months" value="240" style="text-align: right;">
+        <input type="number" id="months" placeholder="ระบุจำนวนงวด หรือ ปล่อยว่างไว้" style="text-align: right;">
     </div>
 
     <div class="form-group">
         <label>ส่งหุ้น เดือนละ (บาท)</label>
-        <input type="text" id="monthlyShare" oninput="formatInput(this)" placeholder="0" value="0">
+        <input type="text" id="monthlyShare" oninput="formatInput(this)" placeholder="0">
     </div>
 
     <div class="form-group">
         <label>เงินฝากรายเดือน (บาท)</label>
-        <input type="text" id="monthlyDeposit" oninput="formatInput(this)" placeholder="0" value="0">
+        <input type="text" id="monthlyDeposit" oninput="formatInput(this)" placeholder="0">
     </div>
 
     <div class="form-group">
         <label>หัก ค่าใช้จ่ายรายเดือนอื่นๆ (บาท)</label>
-        <input type="text" id="otherExpenses" oninput="formatInput(this)" placeholder="0" value="0">
+        <input type="text" id="otherExpenses" oninput="formatInput(this)" placeholder="0">
     </div>
 
     <div class="form-group">
         <label>เงินเดือนปัจจุบัน (บาท)</label>
-        <input type="text" id="salary" oninput="formatInput(this)" placeholder="0" value="0">
+        <input type="text" id="salary" oninput="formatInput(this)" placeholder="0">
     </div>
 
     <button onclick="calculateLoan()">เริ่มคำนวณ</button>
 
     <div id="resultArea" class="result">
         <h3>ผลการคำนวณประมาณการ</h3>
+        
+        <div class="summary-item"><span>วงเงินกู้ใหม่ที่ต้องการ:</span> <strong id="resLoanAmount">0</strong></div>
+        <div class="summary-item" id="resOldDebtBox" style="display: none;"><span>หัก รายการหนี้เดิม:</span> <strong id="resOldDebt" class="other-deduct">0</strong></div>
         <div class="summary-item"><span>เงินกู้รับสุทธิ:</span> <strong id="netReceived" style="color: #27ae60;">0</strong></div>
-        <div class="summary-item"><span>จำนวนงวดที่ต้องผ่อน:</span> <strong id="displayMonths" style="color: #2980b9;">0</strong></div>
-
+        
+        <div class="summary-item" style="margin-top: 15px;"><span>จำนวนงวดที่ต้องผ่อนจริง:</span> <strong id="displayMonths" style="color: #2980b9;">0</strong></div>
         <div class="summary-item"><span>เงินต้นส่งชำระ/เดือน:</span> <strong id="firstPrincipal">0</strong></div>
-        <div class="summary-item"><span>ดอกเบี้ยงวดแรก:</span> <strong id="firstInterest">0</strong></div>
+        <div class="summary-item"><span>ดอกเบี้ยงวดแรก (31 วัน):</span> <strong id="firstInterest">0</strong></div>
         
         <div class="summary-item" id="shareBox" style="display: none;"><span>ส่งหุ้น เดือนละ:</span> <strong id="shareResult">0</strong></div>
         <div class="summary-item" id="depositBox" style="display: none;"><span>เงินฝากรายเดือน:</span> <strong id="depositResult">0</strong></div>
         
         <div class="summary-item total-deduct"><span>รวมส่งสหกรณ์ต่อเดือน:</span> <strong id="totalCoopDeduct" style="color: #d35400;">0</strong></div>
-
-        <div class="summary-item other-deduct" id="otherExpensesBox" style="display: none;">
-            <span>หัก ค่าใช้จ่ายรายเดือนอื่นๆ:</span> <strong id="otherExpensesResult" style="color: #c0392b;">0</strong>
-        </div>
-
-        <div class="summary-item" style="margin-top: 10px;"><span>เงินเดือนคงเหลือ:</span> <strong id="remainSalary">0</strong></div>
+        
+        <!-- ย้ายส่วน หัก ค่าใช้จ่ายรายเดือนอื่นๆ มาไว้ตรงนี้ -->
+        <div class="summary-item" id="resOtherExpensesBox" style="display: none;"><span>หัก ค่าใช้จ่ายรายเดือนอื่นๆ:</span> <strong id="resOtherExpenses" class="other-deduct">0</strong></div>
+        
+        <div class="summary-item" style="margin-top: 10px;"><span>เงินเดือนคงเหลือ:</span> <strong id="remainSalary" style="color: #2980b9;">0</strong></div>
         <div id="salaryWarning" class="warning"></div>
         
-        <div class="disclaimer">* หมายเหตุ: ยอดเงินต้นถูกปัดขึ้นเป็นจำนวนเต็ม 100 เพื่อความสะดวกในการบริหารจัดการ และผลการคำนวณนี้เป็นการประมาณการเบื้องต้น</div>
+        <div class="disclaimer">* หมายเหตุ: ยอดเงินต้นถูกปัดขึ้นเป็นจำนวนเต็ม 100 เพื่อความสะดวกในการบริหารจัดการ และดอกเบี้ยงวดแรกคำนวณที่ 31 วัน โดยผลการคำนวณนี้เป็นการประมาณการเบื้องต้น</div>
     </div>
 </div>
 
 <script>
     /**
-     * ฟังก์ชันจัดรูปแบบตัวเลข (Comma Separated) ขณะพิมพ์
+     * ฟังก์ชันจัดรูปแบบตัวเลข (แก้ไขปัญหาเคอร์เซอร์กระโดดและพิมพ์เลข 0 ไม่ได้)
      */
     function formatInput(input) {
-        let value = input.value.replace(/,/g, '');
-        if (!isNaN(value) && value !== "") {
-            input.value = Number(value).toLocaleString('en-US');
+        // 1. เก็บตำแหน่งเคอร์เซอร์ปัจจุบัน
+        let cursorPosition = input.selectionStart;
+        let originalLength = input.value.length;
+
+        // 2. ลบลูกน้ำและตัวอักษรที่ไม่ใช่ตัวเลขออก
+        let value = input.value.replace(/,/g, '').replace(/[^0-9]/g, '');
+
+        if (value !== "") {
+            // แปลงเป็นตัวเลขเพื่อตัดเลข 0 ที่อยู่ข้างหน้าสุดออก (เช่น 050 -> 50) 
+            value = parseInt(value, 10).toString();
+            // 3. ใส่ลูกน้ำกลับเข้าไปแบบ Regex ป้องกันการแปลงค่าผิดพลาด
+            input.value = value.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
         } else {
-            input.value = value.replace(/[^0-9]/g, '');
+            input.value = "";
         }
+
+        // 4. คำนวณตำแหน่งเคอร์เซอร์ใหม่หลังใส่ลูกน้ำ
+        let newLength = input.value.length;
+        cursorPosition = cursorPosition + (newLength - originalLength);
+        
+        // 5. คืนตำแหน่งเคอร์เซอร์กลับไปที่เดิม
+        input.setSelectionRange(cursorPosition, cursorPosition);
     }
 
     /**
@@ -140,18 +159,16 @@
      * ฟังก์ชันหลักในการคำนวณเงินกู้
      */
     function calculateLoan() {
-        // ดึงค่า Input
         const loan = getCleanNumber('loanAmount');
         const oldDebt = getCleanNumber('oldDebt');
         const annualRate = parseFloat(document.getElementById('interestRate').value) / 100;
-        let months = parseInt(document.getElementById('months').value) || 0;
+        const monthsInput = parseInt(document.getElementById('months').value) || 0;
         const salary = getCleanNumber('salary');
         const principalInput = getCleanNumber('principalPerMonth');
         const monthlyShare = getCleanNumber('monthlyShare');
         const monthlyDeposit = getCleanNumber('monthlyDeposit');
         const otherExpenses = getCleanNumber('otherExpenses');
 
-        // Validation ขั้นต้น
         if (loan <= 0) {
             alert("กรุณากรอกวงเงินกู้ให้ถูกต้อง");
             return;
@@ -162,59 +179,60 @@
             return;
         }
 
-        // 1. คำนวณเงินกู้รับสุทธิ
-        const netReceived = loan - oldDebt;
+        const hasPrincipal = principalInput > 0;
+        const hasMonths = monthsInput > 0;
 
-        // 2. คำนวณดอกเบี้ยงวดแรก (อัตราต่อเดือน)
-        const monthlyRate = annualRate / 12;
-        const rawInterestM1 = loan * monthlyRate; 
-        // ปรับเศษดอกเบี้ยขึ้นทุก 25 สตางค์ตามมาตรฐานระบบสหกรณ์
-        const interestM1 = Math.ceil(rawInterestM1 * 4) / 4; 
-
-        let principalM1 = 0;
-        let pmt = 0;
-
-        // 3. ตรรกะการคำนวณเงินต้นแบบปัดเศษเต็มร้อย (Ceiling to nearest 100)
-        if (principalInput > 0) {
-            // กรณีระบุเงินต้นเอง: ปัดเศษขึ้นให้เต็ม 100 ทันที
-            principalM1 = Math.ceil(principalInput / 100) * 100;
-            pmt = principalM1 + interestM1;
-            months = Math.ceil(loan / principalM1);
-            document.getElementById('months').value = months;
-            
-        } else if (months > 0) {
-            // กรณีระบุจำนวนงวด: คำนวณค่างวดแบบ PMT แล้วแยกส่วนเงินต้นออกมาปัดเศษ
-            let exactPmt = (loan * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -months));
-            let exactPrincipal = exactPmt - rawInterestM1; 
-            
-            // ปัดเศษเงินต้นขึ้นเป็นจำนวนเต็ม 100 (เช่น 4,120.50 -> 4,200.00)
-            principalM1 = Math.ceil(exactPrincipal / 100) * 100; 
-            
-            // ยอดชำระรวมรายเดือน (PMT) = เงินต้น(ปัดเศษ) + ดอกเบี้ย(ปัดเศษสตางค์)
-            pmt = principalM1 + interestM1;
-        } else {
-            alert("กรุณาระบุ 'จำนวนเงินต้นที่ต้องการส่งต่อเดือน' หรือ 'จำนวนงวด'");
+        if (hasPrincipal && hasMonths) {
+            alert("กรุณาระบุเพียงช่องเดียวเท่านั้น: 'จำนวนเงินต้นที่ต้องการส่งต่อเดือน' หรือ 'จำนวนงวดที่ผ่อน'");
             return;
         }
 
-        // 4. คำนวณภาระหนี้รวมต่อเดือนและเกณฑ์เงินเดือนคงเหลือ
+        if (!hasPrincipal && !hasMonths) {
+            alert("กรุณาระบุ 'จำนวนเงินต้นที่ต้องการส่งต่อเดือน' หรือ 'จำนวนงวดที่ผ่อน' ช่องใดช่องหนึ่ง");
+            return;
+        }
+
+        const netReceived = loan - oldDebt;
+
+        const daysInFirstMonth = 31;
+        const rawInterestM1 = (loan * annualRate * daysInFirstMonth) / 365; 
+        const interestM1 = Math.ceil(rawInterestM1 * 4) / 4; 
+
+        let principalM1 = 0;
+        let months = 0;
+
+        if (hasPrincipal) {
+            principalM1 = Math.ceil(principalInput / 100) * 100;
+            months = Math.ceil(loan / principalM1);
+        } else if (hasMonths) {
+            let rawPrincipal = loan / monthsInput;
+            principalM1 = Math.ceil(rawPrincipal / 100) * 100;
+            months = Math.ceil(loan / principalM1);
+        }
+
+        const pmt = principalM1 + interestM1;
         const totalCoopDeduction = pmt + monthlyShare + monthlyDeposit;
+        
         const remainSalary = salary - totalCoopDeduction - otherExpenses;
         const salaryPercent = (remainSalary / salary) * 100;
 
-        // 5. แสดงผลลัพธ์ผ่าน UI
         document.getElementById('resultArea').style.display = 'block';
         
-        // ยอดรับสุทธิและงวด
+        document.getElementById('resLoanAmount').innerText = loan.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " บาท";
+        
+        if (oldDebt > 0) {
+            document.getElementById('resOldDebtBox').style.display = 'flex';
+            document.getElementById('resOldDebt').innerText = oldDebt.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " บาท";
+        } else {
+            document.getElementById('resOldDebtBox').style.display = 'none';
+        }
+
         document.getElementById('netReceived').innerText = netReceived.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " บาท";
         document.getElementById('displayMonths').innerText = months.toLocaleString() + " งวด";
 
-        // รายละเอียดการชำระ
         document.getElementById('firstPrincipal').innerText = principalM1.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " บาท";
         document.getElementById('firstInterest').innerText = interestM1.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " บาท";
-        document.getElementById('totalCoopDeduct').innerText = totalCoopDeduction.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " บาท";
-
-        // ส่วนแสดงหุ้น (Share)
+        
         if (monthlyShare > 0) {
             document.getElementById('shareBox').style.display = 'flex';
             document.getElementById('shareResult').innerText = monthlyShare.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " บาท";
@@ -222,7 +240,6 @@
             document.getElementById('shareBox').style.display = 'none';
         }
 
-        // ส่วนแสดงเงินฝาก (Deposit)
         if (monthlyDeposit > 0) {
             document.getElementById('depositBox').style.display = 'flex';
             document.getElementById('depositResult').innerText = monthlyDeposit.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " บาท";
@@ -230,18 +247,18 @@
             document.getElementById('depositBox').style.display = 'none';
         }
 
-        // ส่วนแสดงค่าใช้จ่ายอื่นๆ
+        document.getElementById('totalCoopDeduct').innerText = totalCoopDeduction.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " บาท";
+
+        // แสดงผล หัก ค่าใช้จ่ายรายเดือนอื่นๆ หลังจาก รวมส่งสหกรณ์
         if (otherExpenses > 0) {
-            document.getElementById('otherExpensesBox').style.display = 'flex';
-            document.getElementById('otherExpensesResult').innerText = otherExpenses.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " บาท";
+            document.getElementById('resOtherExpensesBox').style.display = 'flex';
+            document.getElementById('resOtherExpenses').innerText = otherExpenses.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " บาท";
         } else {
-            document.getElementById('otherExpensesBox').style.display = 'none';
+            document.getElementById('resOtherExpensesBox').style.display = 'none';
         }
 
-        // เงินเดือนคงเหลือ
         document.getElementById('remainSalary').innerText = remainSalary.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " บาท (" + salaryPercent.toFixed(2) + "%)";
 
-        // การแจ้งเตือนตามเกณฑ์ 30%
         const warningElem = document.getElementById('salaryWarning');
         if (salaryPercent < 30) {
             warningElem.style.display = 'block';
@@ -250,7 +267,6 @@
             warningElem.style.display = 'none';
         }
 
-        // เลื่อนหน้าจอลงมาที่ผลลัพธ์เพื่อให้เห็นชัดเจน (UX Improvement)
         document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth' });
     }
 </script>
